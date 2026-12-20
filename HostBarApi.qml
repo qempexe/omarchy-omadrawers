@@ -18,7 +18,6 @@ PluginBarApi {
     barSize: source ? Number(source.barSize || 0) : 0
     transparent: source ? source.transparent === true : false
     foregroundAnimationEnabled: source ? source.foregroundAnimationEnabled !== false : true
-    centerSectionRevealHeld: source ? source.centerSectionRevealHeld === true : false
     activePopout: source ? source.activePopout : null
     clickTargets: source && source.clickTargets ? source.clickTargets : []
     layoutConfig: source && source.layoutConfig ? source.layoutConfig : ({})
@@ -53,6 +52,22 @@ PluginBarApi {
     }
 
     Component.onDestruction: root.releaseAll()
+
+    // Members only some Omarchy versions have (4.6 added barHidden and sessionLocked and
+    // dropped the center reveal ones): set only where the shell's PluginBarApi has them,
+    // as a plain binding would stop this file from loading on the other versions.
+    Component.onCompleted: {
+        if ("barHidden" in root) root.barHidden = Qt.binding(() => root.source ? root.source.barHidden === true : false)
+        if ("sessionLocked" in root) root.sessionLocked = Qt.binding(() => root.source ? root.source.sessionLocked === true : false)
+        if ("centerSectionRevealHeld" in root)
+            root.centerSectionRevealHeld = Qt.binding(() => root.source ? root.source.centerSectionRevealHeld === true : false)
+        if ("_setCenterHoverRevealSuppressed" in root) {
+            root._setCenterHoverRevealSuppressed = function(value) {
+                if (root.source && typeof root.source.setCenterHoverRevealSuppressed === "function")
+                    root.source.setCenterHoverRevealSuppressed(value)
+            }
+        }
+    }
 
     _showTooltip: function(target, text) {
         if (target && root._tipTargets.indexOf(target) < 0) root._tipTargets.push(target)
@@ -90,8 +105,10 @@ PluginBarApi {
     _run: function(command) {
         if (source && typeof source.run === "function") source.run(command)
     }
-    _setCenterHoverRevealSuppressed: function(value) {
-        if (source && typeof source.setCenterHoverRevealSuppressed === "function")
-            source.setCenterHoverRevealSuppressed(value)
+    _notePopoutCard: function(card) {
+        if (source && typeof source.notePopoutCard === "function") source.notePopoutCard(card)
+    }
+    _popoutCardFor: function(owner) {
+        return source && typeof source.popoutCardFor === "function" ? source.popoutCardFor(owner) : null
     }
 }
